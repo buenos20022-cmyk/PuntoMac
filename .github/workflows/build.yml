@@ -1,0 +1,55 @@
+name: Build Punto Avix
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  test-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Проверка ядра распознавания
+        run: |
+          pip install wordfreq
+          python make_model.py --eval | tee eval.txt
+
+  build:
+    needs: test-core
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15-intel, arch: Intel }
+          - { os: macos-14, arch: AppleSilicon }
+    runs-on: ${{ matrix.os }}
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Сборка
+        run: bash build_app.command
+      - name: Архив
+        run: |
+          cd dist
+          ditto -c -k --keepParent "Punto Avix.app" "../Punto-Avix-${{ matrix.arch }}.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Punto-Avix-${{ matrix.arch }}
+          path: Punto-Avix-${{ matrix.arch }}.zip
+      - name: Выложить в релиз «latest»
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Punto Avix (последняя сборка)
+          prerelease: true
+          files: Punto-Avix-${{ matrix.arch }}.zip
