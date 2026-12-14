@@ -28,7 +28,7 @@ jobs:
       matrix:
         include:
           - { os: macos-15-intel, arch: Intel }
-          - { os: macos-14, arch: AppleSilicon }
+          - { os: macos-15, arch: AppleSilicon }
     runs-on: ${{ matrix.os }}
     env:
       MACOSX_DEPLOYMENT_TARGET: "11.0"
